@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LabObserve">
+<title>LabObserve</title>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   Palette : bleu marine profond, blanc, vert validation, 
+   orange attention, violet collectif, teal individuel
+   Typographie : system-ui (San Francisco sur iPad)
+   Approche : grille d'observation pro, calme, contrastée
+   ============================================================ */
+:root {
+  --bg:          #F0F2F5;
+  --surface:     #FFFFFF;
+  --surface2:    #E8EBF0;
+  --navy:        #1A2744;
+  --navy-soft:   #2C3D6A;
+  --teal:        #0A7E6E;       /* compétences individuelles */
+  --teal-light:  #E6F4F2;
+  --teal-mid:    #C0E5E0;
+  --violet:      #5B3FA6;       /* compétences collectives */
+  --violet-light:#EDE8F9;
+  --violet-mid:  #C9BEF0;
+  --green:       #2D9E5F;
+  --green-light: #E6F5ED;
+  --orange:      #D4710A;
+  --orange-light:#FEF0E0;
+  --red:         #C0392B;
+  --red-light:   #FCECEA;
+  --grey:        #8A94A6;
+  --grey-light:  #C8D0DC;
+  --grey-bg:     #E2E6ED;
+  --text:        #1A2744;
+  --text-soft:   #4A5568;
+  --text-muted:  #8A94A6;
+  --radius-sm:   8px;
+  --radius:      14px;
+  --radius-lg:   20px;
+  --shadow:      0 2px 8px rgba(26,39,68,.10);
+  --shadow-md:   0 4px 16px rgba(26,39,68,.14);
+  --safe-top:    env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left:   env(safe-area-inset-left, 0px);
+  --safe-right:  env(safe-area-inset-right, 0px);
+  --header-h:    64px;
+  --touch:       52px;   /* hauteur minimale zone tactile */
+}
+
+/* Reset */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+/* Safe area padding racine */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+/* ============================================================ HEADER */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header-h);
+  padding: 0 20px;
+  background: var(--navy);
+  color: #fff;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.app-header .logo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+  color: #fff;
+  flex-shrink: 0;
+}
+.app-header .logo span { color: #7EC8C0; }
+.app-header .header-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(255,255,255,.75);
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.app-header .header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.btn-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-icon:active { background: rgba(255,255,255,.22); }
+
+/* ============================================================ VIEWS */
+.view { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.view.active { display: flex; }
+
+/* ============================================================ SCROLLABLE CONTENT */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px;
+}
+.scroll-area.pad-safe { padding-bottom: calc(80px + var(--safe-bottom)); }
+
+/* ============================================================ BUTTONS */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px;
+  height: var(--touch);
+  padding: 0 20px;
+  border-radius: var(--radius);
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+  white-space: nowrap;
+}
+.btn:active { opacity: .8; transform: scale(.97); }
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-teal    { background: var(--teal); color: #fff; }
+.btn-violet  { background: var(--violet); color: #fff; }
+.btn-ghost   { background: var(--surface2); color: var(--navy); }
+.btn-danger  { background: var(--red); color: #fff; }
+.btn-sm { height: 38px; font-size: 14px; padding: 0 14px; }
+.btn-full { width: 100%; }
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--navy);
+  color: var(--navy);
+}
+
+/* ============================================================ CARDS */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-pad { padding: 16px; }
+
+/* ============================================================ SECTION LABEL */
+.section-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  margin-top: 20px;
+}
+.section-label:first-child { margin-top: 0; }
+
+/* ============================================================ BADGE */
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 24px; min-width: 24px; padding: 0 7px;
+  border-radius: 20px;
+  font-size: 12px; font-weight: 700;
+}
+.badge-green  { background: var(--green-light);  color: var(--green); }
+.badge-orange { background: var(--orange-light); color: var(--orange); }
+.badge-grey   { background: var(--grey-bg);       color: var(--grey); }
+.badge-teal   { background: var(--teal-light);   color: var(--teal); }
+
+/* ============================================================ BOTTOM BAR */
+.bottom-bar {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--surface2);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   VIEW: HOME (accueil + liste séances)
+   ============================================================ */
+#view-home .home-logo-block {
+  text-align: center;
+  padding: 32px 0 24px;
+}
+#view-home .home-logo-big {
+  font-size: 36px; font-weight: 800; color: var(--navy);
+  letter-spacing: -1px;
+}
+#view-home .home-logo-big span { color: var(--teal); }
+#view-home .home-sub { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+.session-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 10px;
+  cursor: pointer;
+  min-height: var(--touch);
+}
+.session-card:active { transform: scale(.98); }
+.session-card .sc-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--teal-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.session-card .sc-info { flex: 1; min-width: 0; }
+.session-card .sc-title { font-weight: 600; font-size: 15px; }
+.session-card .sc-meta { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.session-card .sc-status {
+  font-size: 12px; font-weight: 600;
+  padding: 4px 10px; border-radius: 20px;
+}
+.session-card .sc-status.active { background: var(--green-light); color: var(--green); }
+.session-card .sc-status.done   { background: var(--grey-bg); color: var(--grey); }
+
+/* ============================================================
+   VIEW: SETUP SÉANCE (étapes)
+   ============================================================ */
+.setup-step { display: none; }
+.setup-step.active { display: block; }
+
+.stepper {
+  display: flex; gap: 0;
+  margin-bottom: 20px;
+}
+.stepper-item {
+  flex: 1; height: 4px;
+  background: var(--grey-light);
+  border-radius: 2px;
+  margin: 0 2px;
+}
+.stepper-item.done   { background: var(--teal); }
+.stepper-item.active { background: var(--navy); }
+
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 14px; font-weight: 600; color: var(--text-soft); margin-bottom: 6px; display: block; }
+.form-input {
+  width: 100%; height: 48px;
+  border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius-sm);
+  padding: 0 14px;
+  font-size: 16px;
+  background: var(--surface);
+  color: var(--text);
+  appearance: none;
+}
+.form-input:focus { outline: none; border-color: var(--teal); }
+.form-textarea {
+  width: 100%;
+  border: 1.5px solid var(--grey-light);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 15px;
+  background: var(--surface);
+  color: var(--text);
+  resize: none;
+  font-family: inherit;
+}
+
+/* Import zone */
+.import-zone {
+  border: 2px dashed var(--grey-light);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+}
+.import-zone.drag-over { border-color: var(--teal); background: var(--teal-light); }
+.import-zone .iz-icon { font-size: 32px; margin-bottom: 8px; }
+.import-zone .iz-text { font-size: 15px; color: var(--text-soft); }
+.import-zone .iz-sub  { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+/* Liste élèves importés */
+.student-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 20px;
+  font-size: 14px;
+  margin: 4px;
+}
+
+/* Modèle de TP : compétence editor */
+.comp-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--surface2);
+}
+.comp-row:last-child { border-bottom: none; }
+.comp-scope-tag {
+  flex-shrink: 0;
+  font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 20px;
+  margin-top: 2px;
+}
+.comp-scope-tag.ind { background: var(--teal-light); color: var(--teal); }
+.comp-scope-tag.col { background: var(--violet-light); color: var(--violet); }
+.comp-info { flex: 1; }
+.comp-title { font-size: 15px; font-weight: 500; }
+.comp-weight { font-size: 12px; color: var(--text-muted); }
+.comp-actions { display: flex; gap: 6px; }
+
+/* ============================================================
+   VIEW: GROUPES (formation)
+   ============================================================ */
+.view-toggle {
+  display: flex;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  margin-bottom: 16px;
+}
+.view-toggle-btn {
+  flex: 1; height: 38px;
+  border: none; border-radius: 6px;
+  font-size: 14px; font-weight: 600;
+  background: transparent; color: var(--text-muted);
+  cursor: pointer;
+}
+.view-toggle-btn.active { background: var(--surface); color: var(--navy); box-shadow: var(--shadow); }
+
+/* Grid groupes */
+.groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.group-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  cursor: pointer;
+}
+.group-card:active { transform: scale(.98); }
+.group-card-header {
+  padding: 12px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.group-color-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.group-card-title { font-weight: 700; font-size: 15px; flex: 1; }
+.group-card-progress { font-size: 13px; font-weight: 700; }
+.group-members { padding: 0 14px 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.member-chip {
+  font-size: 13px; padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+.group-progress-bar {
+  height: 4px; background: var(--surface2);
+  margin: 0;
+}
+.group-progress-fill { height: 100%; border-radius: 2px; transition: width .3s; }
+
+/* Vue élèves liste */
+.student-list-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  cursor: pointer;
+  min-height: var(--touch);
+}
+.student-list-item:active { transform: scale(.98); }
+.sli-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 15px; flex-shrink: 0;
+  color: #fff;
+}
+.sli-info { flex: 1; }
+.sli-name { font-weight: 600; font-size: 15px; }
+.sli-group { font-size: 13px; color: var(--text-muted); }
+.sli-score { text-align: right; }
+.sli-score-num { font-weight: 700; font-size: 15px; }
+.sli-score-label { font-size: 11px; color: var(--text-muted); }
+
+/* ============================================================
+   VIEW: OBSERVATION GROUPE
+   ============================================================ */
+.obs-header {
+  background: var(--navy);
+  color: #fff;
+  padding: 14px 16px;
+  flex-shrink: 0;
+}
+.obs-header-top {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+}
+.obs-group-name { font-size: 20px; font-weight: 700; }
+.obs-nav { display: flex; align-items: center; gap: 8px; }
+.obs-nav-btn {
+  height: 40px; min-width: 40px; padding: 0 12px;
+  border: 1.5px solid rgba(255,255,255,.3);
+  border-radius: 10px;
+  background: transparent; color: #fff;
+  font-size: 20px; font-weight: 500;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.obs-nav-btn:active { background: rgba(255,255,255,.15); }
+.obs-nav-btn:disabled { opacity: .3; }
+.obs-group-counter { font-size: 14px; color: rgba(255,255,255,.65); padding: 0 4px; }
+.obs-members-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.obs-member-tag {
+  font-size: 13px; padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(255,255,255,.15);
+  color: rgba(255,255,255,.9);
+}
+
+/* Bloc compétence collectif */
+.comp-block {
+  margin-bottom: 8px;
+}
+.comp-block-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.comp-block-header .cbh-icon { font-size: 18px; }
+.comp-block-header .cbh-title { font-weight: 700; font-size: 14px; flex: 1; }
+.comp-block-header .cbh-desc { font-size: 12px; opacity: .75; margin-top: 2px; }
+
+.comp-block.collective .comp-block-header { background: var(--violet-light); color: var(--violet); }
+.comp-block.individual  .comp-block-header { background: var(--teal-light);   color: var(--teal); }
+
+/* Sélecteur d'élève (individuel) */
+.student-selector {
+  display: flex; gap: 6px; padding: 10px 14px;
+  background: var(--teal-light);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.student-selector::-webkit-scrollbar { display: none; }
+.student-sel-btn {
+  flex-shrink: 0;
+  height: 38px; padding: 0 14px;
+  border-radius: 20px;
+  border: none;
+  background: rgba(10,126,110,.15);
+  color: var(--teal);
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+}
+.student-sel-btn.active { background: var(--teal); color: #fff; }
+
+/* Ligne compétence */
+.comp-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--surface2);
+  min-height: 72px;
+}
+.comp-item:last-child { border-bottom: none; border-radius: 0 0 var(--radius) var(--radius); }
+.comp-item-info { flex: 1; min-width: 0; }
+.comp-item-title { font-size: 14px; font-weight: 600; }
+.comp-item-desc  { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comp-item-reason {
+  font-size: 11px; color: var(--orange);
+  font-weight: 600; margin-top: 3px;
+  display: flex; align-items: center; gap: 3px;
+}
+
+/* Boutons d'état */
+.state-buttons {
+  display: flex; gap: 5px; flex-shrink: 0;
+}
+.state-btn {
+  height: 44px; min-width: 72px; padding: 0 10px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px;
+  background: var(--surface2);
+  color: var(--text-muted);
+  transition: all .15s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.state-btn .sb-icon { font-size: 16px; line-height: 1; }
+.state-btn .sb-label { font-size: 10px; font-weight: 700; }
+.state-btn:active { transform: scale(.93); }
+
+/* états actifs */
+.state-btn.s-reussi  { background: var(--green-light);  color: var(--green);  border-color: var(--green); }
+.state-btn.s-partiel { background: var(--orange-light); color: var(--orange); border-color: var(--orange); }
+.state-btn.s-non     { background: var(--red-light);    color: var(--red);    border-color: var(--red); }
+.state-btn.s-nonvu   { background: var(--grey-bg);      color: var(--grey);   border-color: var(--grey-light); }
+
+/* Compact mode (moins d'espace) */
+@media (max-width: 900px) {
+  .state-btn { min-width: 58px; height: 48px; }
+  .state-btn .sb-label { font-size: 9px; }
+}
+
+/* ============================================================
+   MODALE RAISON D'ERREUR
+   ============================================================ */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(10,15,30,.55);
+  z-index: 999;
+  align-items: flex-end;
+  padding-bottom: var(--safe-bottom);
+}
+.modal-overlay.open { display: flex; }
+.modal-sheet {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 20px 20px calc(16px + var(--safe-bottom));
+  max-height: 70vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--grey-light);
+  border-radius: 2px;
+  margin: 0 auto 16px;
+}
+.modal-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.modal-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+.reason-btn {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--grey-light);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px; font-weight: 500;
+  cursor: pointer; margin-bottom: 8px;
+  text-align: left;
+}
+.reason-btn:active { background: var(--surface2); }
+.reason-btn.selected { border-color: var(--orange); background: var(--orange-light); color: var(--orange); font-weight: 700; }
+.reason-btn .rb-icon { font-size: 18px; flex-shrink: 0; }
+
+/* ============================================================
+   VIEW: SYNTHÈSE
+   ============================================================ */
+.synth-kpi-row {
+  display: flex; gap: 10px; margin-bottom: 16px;
+}
+.synth-kpi {
+  flex: 1;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.synth-kpi .kpi-val { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1; }
+.synth-kpi .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.synth-kpi.warn .kpi-val { color: var(--orange); }
+
+/* Barre de réussite compétence */
+.comp-bar-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--surface2);
+}
+.comp-bar-row:last-child { border-bottom: none; }
+.comp-bar-label { flex: 1; font-size: 14px; }
+.comp-bar-track {
+  width: 120px; height: 8px;
+  background: var(--surface2);
+  border-radius: 4px; overflow: hidden;
+}
+.comp-bar-fill {
+  height: 100%; border-radius: 4px;
+  background: var(--green);
+  transition: width .4s;
+}
+.comp-bar-fill.orange { background: var(--orange); }
+.comp-bar-pct { font-size: 13px; font-weight: 700; min-width: 36px; text-align: right; color: var(--text-soft); }
+.comp-bar-scope {
+  font-size: 11px; padding: 2px 6px; border-radius: 10px; font-weight: 700;
+}
+.comp-bar-scope.ind { background: var(--teal-light); color: var(--teal); }
+.comp-bar-scope.col { background: var(--violet-light); color: var(--violet); }
+
+/* Liste attention */
+.attention-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--surface2);
+  min-height: 52px;
+}
+.attention-row:last-child { border-bottom: none; }
+.attention-name { font-weight: 600; font-size: 14px; }
+.attention-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.attention-tag {
+  font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600;
+  background: var(--orange-light); color: var(--orange);
+}
+
+/* ============================================================
+   VIEW: BILAN PDF
+   ============================================================ */
+.pdf-preview {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  margin: 0 auto;
+  max-width: 640px;
+  padding: 24px;
+}
+.pdf-header { border-bottom: 2px solid var(--navy); padding-bottom: 12px; margin-bottom: 16px; }
+.pdf-school { font-size: 12px; color: var(--text-muted); }
+.pdf-title { font-size: 20px; font-weight: 800; color: var(--navy); margin: 4px 0; }
+.pdf-student-name { font-size: 15px; font-weight: 600; }
+.pdf-note-block {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.pdf-note-val { font-size: 36px; font-weight: 900; line-height: 1; }
+.pdf-note-denom { font-size: 20px; opacity: .6; }
+.pdf-note-label { font-size: 12px; opacity: .75; margin-top: 3px; }
+.pdf-section-title {
+  font-size: 13px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--text-muted);
+  margin: 14px 0 8px;
+}
+table.pdf-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+table.pdf-table th {
+  text-align: left; padding: 6px 10px;
+  background: var(--surface2); font-weight: 700;
+  font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+}
+table.pdf-table td { padding: 8px 10px; border-bottom: 1px solid var(--surface2); vertical-align: top; }
+table.pdf-table tr:last-child td { border-bottom: none; }
+.pdf-result-chip {
+  display: inline-block;
+  font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
+}
+.pdf-result-chip.r { background: var(--green-light); color: var(--green); }
+.pdf-result-chip.p { background: var(--orange-light); color: var(--orange); }
+.pdf-result-chip.n { background: var(--red-light); color: var(--red); }
+.pdf-result-chip.nv { background: var(--grey-bg); color: var(--grey); }
+.pdf-tips-block {
+  background: var(--orange-light);
+  border-left: 4px solid var(--orange);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.pdf-tips-block .tbl-title { font-weight: 700; font-size: 13px; color: var(--orange); margin-bottom: 6px; }
+.pdf-tips-block ul { padding-left: 18px; font-size: 13px; }
+.pdf-tips-block li { margin-bottom: 4px; }
+.pdf-advice-block {
+  background: var(--teal-light);
+  border-left: 4px solid var(--teal);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.pdf-advice-block .tbl-title { font-weight: 700; font-size: 13px; color: var(--teal); margin-bottom: 6px; }
+.pdf-advice-block ul { padding-left: 18px; font-size: 13px; }
+.pdf-advice-block li { margin-bottom: 4px; }
+.pdf-conclusion { font-size: 13px; color: var(--text-soft); font-style: italic; margin-top: 14px; border-top: 1px solid var(--surface2); padding-top: 10px; }
+.pdf-footer { font-size: 11px; color: var(--grey); text-align: center; margin-top: 20px; }
+
+/* ============================================================
+   FORMATION GROUPES (modale)
+   ============================================================ */
+.group-formation {
+  display: flex; gap: 10px; flex-wrap: wrap;
+}
+.gf-student-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface2);
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: grab;
+  user-select: none;
+}
+.gf-student-chip.assigned { opacity: .4; }
+.gf-student-chip.in-group { background: var(--navy); color: #fff; }
+
+.gf-group-slot {
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-height: 80px;
+  margin-bottom: 10px;
+}
+.gf-group-slot-title { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; }
+.gf-group-members { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+
+/* ============================================================
+   NOTIFICATIONS TOAST
+   ============================================================ */
+.toast-container {
+  position: fixed; top: calc(var(--header-h) + var(--safe-top) + 10px);
+  right: 16px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 500;
+  box-shadow: var(--shadow-md);
+  animation: toast-in .2s ease;
+  pointer-events: none;
+}
+.toast.success { background: var(--green); }
+.toast.warn    { background: var(--orange); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ============================================================
+   LOADER
+   ============================================================ */
+.loader-overlay {
+  position: fixed; inset: 0;
+  background: rgba(240,242,245,.92);
+  z-index: 10000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px;
+}
+.loader-spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--grey-light);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   CONFIRM DIALOG
+   ============================================================ */
+.confirm-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(10,15,30,.5);
+  z-index: 1000;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+.confirm-overlay.open { display: flex; }
+.confirm-box {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px;
+  max-width: 380px; width: 100%;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+.confirm-box h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.confirm-box p { font-size: 14px; color: var(--text-soft); margin-bottom: 20px; }
+.confirm-actions { display: flex; gap: 10px; }
+
+/* ============================================================
+   SETTINGS / PARAMÈTRES
+   ============================================================ */
+.settings-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--surface2);
+  min-height: var(--touch);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row-label { flex: 1; font-size: 15px; }
+.settings-row-desc { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.toggle-switch {
+  position: relative;
+  width: 48px; height: 28px;
+  flex-shrink: 0;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: var(--grey-light);
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px; top: 3px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+.toggle-switch input:checked + .toggle-slider { background: var(--teal); }
+.toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ APP SHELL -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="app-header" id="app-header">
+    <div class="logo">Lab<span>Observe</span></div>
+    <div class="header-title" id="header-title"></div>
+    <div class="header-actions" id="header-actions"></div>
+  </header>
+
+  <!-- VIEW: ACCUEIL -->
+  <div class="view active" id="view-home">
+    <div class="scroll-area">
+      <div class="home-logo-block">
+        <div class="home-logo-big">Lab<span>Observe</span></div>
+        <div class="home-sub">Observation des compétences en TP</div>
+      </div>
+
+      <div class="section-label">Séances en cours</div>
+      <div id="active-sessions-list"></div>
+
+      <div class="section-label">Séances terminées</div>
+      <div id="done-sessions-list"></div>
+
+      <div style="height:16px"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-primary btn-full" onclick="showSetup()">＋ Nouvelle séance</button>
+      <button class="btn btn-ghost" onclick="showView('view-settings')" style="min-width:52px">⚙</button>
+    </div>
+  </div>
+
+  <!-- VIEW: SETUP SÉANCE -->
+  <div class="view" id="view-setup">
+    <div class="scroll-area pad-safe" id="setup-scroll">
+      <div class="stepper" id="setup-stepper">
+        <div class="stepper-item active" id="step-ind-0"></div>
+        <div class="stepper-item" id="step-ind-1"></div>
+        <div class="stepper-item" id="step-ind-2"></div>
+        <div class="stepper-item" id="step-ind-3"></div>
+      </div>
+
+      <!-- ÉTAPE 0: Infos générales -->
+      <div class="setup-step active" id="setup-step-0">
+        <div class="section-label">Informations de la séance</div>
+        <div class="form-group">
+          <label class="form-label">Titre du TP *</label>
+          <input class="form-input" id="setup-tp-title" placeholder="ex. Masse volumique" maxlength="80">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Classe *</label>
+          <input class="form-input" id="setup-classe" placeholder="ex. 4e B" maxlength="20">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Établissement</label>
+          <input class="form-input" id="setup-etab" placeholder="Nom de l'établissement" maxlength="80">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Modèle de grille</label>
+          <select class="form-input" id="setup-template-select" onchange="onTemplateSelect()">
+            <option value="">— Créer une nouvelle grille —</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 1: Élèves -->
+      <div class="setup-step" id="setup-step-1">
+        <div class="section-label">Liste des élèves</div>
+        <div class="import-zone" id="import-zone" onclick="document.getElementById('file-input').click()">
+          <div class="iz-icon">📋</div>
+          <div class="iz-text">Importer un fichier élèves</div>
+          <div class="iz-sub">JSON (ClassManager / FlashCorrection) ou CSV (Pronote)</div>
+        </div>
+        <input type="file" id="file-input" accept=".json,.csv" style="display:none" onchange="handleFileImport(event)">
+        <div style="margin:12px 0;text-align:center;font-size:13px;color:var(--text-muted)">— ou saisir manuellement —</div>
+        <div style="display:flex;gap:8px">
+          <input class="form-input" id="manual-student-input" placeholder="Prénom NOM" style="flex:1">
+          <button class="btn btn-ghost" onclick="addManualStudent()">Ajouter</button>
+        </div>
+        <div id="student-chips" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+
+      <!-- ÉTAPE 2: Grille de compétences -->
+      <div class="setup-step" id="setup-step-2">
+        <div class="section-label">Compétences collectives</div>
+        <div id="comp-list-col"></div>
+        <button class="btn btn-ghost btn-sm" onclick="addComp('collective')" style="margin-bottom:16px">＋ Ajouter une compétence collective</button>
+
+        <div class="section-label">Compétences individuelles</div>
+        <div id="comp-list-ind"></div>
+        <button class="btn btn-ghost btn-sm" onclick="addComp('individual')">＋ Ajouter une compétence individuelle</button>
+
+        <div class="form-group" style="margin-top:20px">
+          <label class="form-label">Paramètres de notation</label>
+          <div class="card">
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Points pour « Partiel »</div>
+              </div>
+              <select class="form-input" id="setup-partial-pts" style="width:120px">
+                <option value="0.5">½ point</option>
+                <option value="0.75">¾ point</option>
+                <option value="0.25">¼ point</option>
+                <option value="0">0 point</option>
+              </select>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-row-label">Calcul « Non vu »</div>
+              </div>
+              <select class="form-input" id="setup-nonvu-mode" style="width:160px">
+                <option value="exclude">Exclu du calcul</option>
+                <option value="zero">Compté 0</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <label class="form-label">Conseils automatiques dans le PDF</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="setup-advice-toggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 3: Formation des groupes -->
+      <div class="setup-step" id="setup-step-3">
+        <div class="section-label">Taille des groupes</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+          <button class="btn btn-ghost btn-sm" onclick="adjustGroupSize(-1)">−</button>
+          <span style="font-size:18px;font-weight:700" id="group-size-display">3</span>
+          <button class="btn btn-ghost btn-sm" onclick="adjustGroupSize(1)">＋</button>
+          <span style="font-size:14px;color:var(--text-muted)">élèves par groupe</span>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button class="btn btn-ghost btn-sm" onclick="randomGroups()">🔀 Groupes aléatoires</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearGroups()">🗑 Réinitialiser</button>
+        </div>
+
+        <div id="group-formation-ui"></div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" onclick="setupPrev()" id="setup-prev-btn">← Retour</button>
+      <button class="btn btn-primary btn-full" onclick="setupNext()" id="setup-next-btn">Suivant →</button>
+    </div>
+  </div>
+
+  <!-- VIEW: SESSION (groupes + élèves) -->
+  <div class="view" id="view-session">
+    <div class="view-toggle" style="margin:12px 12px 0">
+      <button class="view-toggle-btn active" id="vt-groups" onclick="switchSessionTab('groups')">👥 Groupes</button>
+      <button class="view-toggle-btn" id="vt-students" onclick="switchSessionTab('students')">👤 Élèves</button>
+    </div>
+    <div class="scroll-area pad-safe" id="session-scroll">
+      <div id="session-groups-view"></div>
+      <div id="session-students-view" style="display:none"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" onclick="showHome()">← Accueil</button>
+      <button class="btn btn-primary btn-full" onclick="showSynthese()">📊 Résumé de séance</button>
+      <button class="btn btn-ghost btn-sm" onclick="showConfirmEndSession()">✓ Terminer</button>
+    </div>
+  </div>
+
+  <!-- VIEW: OBSERVATION GROUPE -->
+  <div class="view" id="view-obs">
+    <div class="obs-header" id="obs-header">
+      <div class="obs-header-top">
+        <button class="obs-nav-btn" id="obs-prev-btn" onclick="obsNavigate(-1)">‹</button>
+        <div style="flex:1">
+          <div class="obs-group-name" id="obs-group-name">Groupe A</div>
+          <div class="obs-group-counter" id="obs-group-counter">Groupe 1 sur 8</div>
+        </div>
+        <button class="obs-nav-btn" id="obs-next-btn" onclick="obsNavigate(1)">›</button>
+        <button class="btn-icon" onclick="showView('view-session')" style="margin-left:4px">✕</button>
+      </div>
+      <div class="obs-members-row" id="obs-members-row"></div>
+    </div>
+    <div class="scroll-area pad-safe" id="obs-scroll">
+      <div id="obs-content"></div>
+    </div>
+  </div>
+
+  <!-- VIEW: SYNTHÈSE -->
+  <div class="view" id="view-synthese">
+    <div class="scroll-area pad-safe">
+      <div class="synth-kpi-row" id="synth-kpi-row"></div>
+      <div class="section-label">Taux de réussite par compétence</div>
+      <div class="card card-pad" id="synth-comp-bars"></div>
+      <div class="section-label">À revoir en priorité</div>
+      <div class="card" id="synth-attention"></div>
+      <div class="section-label">Non observés</div>
+      <div class="card" id="synth-nonvus"></div>
+      <div style="height:16px"></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" onclick="showView('view-session')">← Séance</button>
+      <button class="btn btn-primary btn-full" onclick="showBilanList()">📄 Bilans élèves</button>
+    </div>
+  </div>
+
+  <!-- VIEW: LISTE BILANS -->
+  <div class="view" id="view-bilans-list">
+    <div class="scroll-area pad-safe" id="bilans-list-scroll"></div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" onclick="showView('view-synthese')">← Synthèse</button>
+      <button class="btn btn-primary btn-full" onclick="exportAllPDF()">⬇ Exporter tous les bilans</button>
+    </div>
+  </div>
+
+  <!-- VIEW: BILAN ÉLÈVE -->
+  <div class="view" id="view-bilan">
+    <div class="scroll-area pad-safe" id="bilan-scroll"></div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" id="bilan-prev-btn" onclick="bilanNavigate(-1)">← Élève préc.</button>
+      <button class="btn btn-primary" onclick="exportCurrentPDF()">⬇ Exporter PDF</button>
+      <button class="btn btn-ghost" id="bilan-next-btn" onclick="bilanNavigate(1)">Élève suiv. →</button>
+    </div>
+  </div>
+
+  <!-- VIEW: PARAMÈTRES -->
+  <div class="view" id="view-settings">
+    <div class="scroll-area">
+      <div class="section-label">Établissement par défaut</div>
+      <div class="card">
+        <div class="settings-row">
+          <input class="form-input" id="pref-etab" placeholder="Nom de l'établissement" style="flex:1;border:none;padding:0;font-size:15px">
+        </div>
+      </div>
+
+      <div class="section-label">Modèles de TP enregistrés</div>
+      <div class="card" id="saved-templates-list"></div>
+
+      <div class="section-label">Données</div>
+      <div class="card">
+        <div class="settings-row">
+          <div class="settings-row-label">Exporter toutes les données</div>
+          <button class="btn btn-ghost btn-sm" onclick="exportAllData()">Exporter</button>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-label">Supprimer toutes les séances terminées</div>
+          <button class="btn btn-danger btn-sm" onclick="purgeOldSessions()">Supprimer</button>
+        </div>
+      </div>
+
+      <div class="section-label">À propos</div>
+      <div class="card card-pad">
+        <div style="font-size:14px;color:var(--text-soft)">
+          <strong>LabObserve v1.0</strong><br>
+          Application PWA pour l'observation des compétences expérimentales en TP.<br>
+          Données stockées localement sur cet appareil (localStorage).
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn btn-ghost" onclick="showHome()">← Retour</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Enregistrer</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ============================================================ MODALES -->
+
+<!-- Raison d'erreur -->
+<div class="modal-overlay" id="reason-modal">
+  <div class="modal-sheet" id="reason-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="reason-modal-title">Raison de la difficulté</div>
+    <div class="modal-subtitle" id="reason-modal-subtitle"></div>
+    <div id="reason-buttons"></div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Précision (facultatif)</label>
+      <textarea class="form-textarea" id="reason-precision" rows="2" placeholder="Note rapide…"></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn btn-ghost btn-full" onclick="closeReasonModal()">Annuler</button>
+      <button class="btn btn-primary btn-full" onclick="saveReason()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3 id="confirm-title">Confirmer ?</h3>
+    <p id="confirm-text"></p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost btn-full" onclick="closeConfirm()">Annuler</button>
+      <button class="btn btn-danger btn-full" id="confirm-ok-btn">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- File input caché -->
+<input type="file" id="hidden-json-import" accept=".json,.csv" style="display:none">
+
+<!-- ============================================================ SERVICE WORKER + SCRIPT -->
+<script>
+// ============================================================
+// CONSTANTES & ÉTAT GLOBAL
+// ============================================================
+// COULEURS GROUPES
+const GROUP_COLORS = [
+  '#2C3D6A','#0A7E6E','#5B3FA6','#D4710A','#C0392B',
+  '#1A6B9A','#2D7A4E','#7B4EA6','#8A6914','#2E6B6B'
+];
+
+// ÉTATS
+const ETATS = [
+  { key:'reussi',  label:'Réussi',  icon:'✓', cls:'s-reussi'  },
+  { key:'partiel', label:'Partiel', icon:'◑', cls:'s-partiel' },
+  { key:'non',     label:'À revoir',icon:'✗', cls:'s-non'     },
+  { key:'nonvu',   label:'Non vu',  icon:'◎', cls:'s-nonvu'   },
+];
+
+let currentSession = null;
+let currentGroupIdx = 0;
+let currentStudentKey = null;
+let currentBilanIdx = 0;
+let setupStep = 0;
+let setupData = {};
+let pendingReason = null;
+let sessionStudents = [];
+let selectedReason = null;
+
+// ============================================================
+// STOCKAGE localStorage — compatible file:// Safari iOS
+// API identique à l'ancienne IndexedDB pour ne rien changer ailleurs.
+// Chaque "store" est une clé JSON dans localStorage :
+//   lo_sessions  → { id: objet, ... }
+//   lo_templates → { id: objet, ... }
+//   lo_settings  → { id: objet, ... }
+// ============================================================
+const LS_PREFIX = 'lo_';
+
+function lsRead(store) {
+  try {
+    var raw = localStorage.getItem(LS_PREFIX + store);
+    return raw ? JSON.parse(raw) : {};
+  } catch(e) { return {}; }
+}
+
+function lsWrite(store, map) {
+  try {
+    localStorage.setItem(LS_PREFIX + store, JSON.stringify(map));
+  } catch(e) {
+    // localStorage plein (rare, ~5 Mo) — on avertit
+    alert('Stockage plein. Exportez vos données depuis Paramètres puis supprimez les anciennes séances.');
+  }
+}
+
+function dbGet(store, id) {
+  var map = lsRead(store);
+  return Promise.resolve(map[id] || null);
+}
+
+function dbPut(store, obj) {
+  var map = lsRead(store);
+  map[obj.id] = obj;
+  lsWrite(store, map);
+  return Promise.resolve();
+}
+
+function dbGetAll(store) {
+  var map = lsRead(store);
+  return Promise.resolve(Object.values(map));
+}
+
+function dbDelete(store, id) {
+  var map = lsRead(store);
+  delete map[id];
+  lsWrite(store, map);
+  return Promise.resolve();
+}
+
+// openDB n'est plus nécessaire — garde juste la compatibilité
+function openDB() { return Promise.resolve(); }
+
+// ============================================================
+// MODÈLE EXEMPLE : MASSE VOLUMIQUE
+// ============================================================
+const TEMPLATE_MASSE_VOL = {
+  id: 'tpl-masse-volumique',
+  name: 'Mesure de masse volumique',
+  competences: [
+    // Collectives
+    { id:'c1', scope:'collective', label:'Organisation du poste', desc:'Le groupe installe et range le matériel efficacement.', poids:1,
+      reasons:['Matériel non rangé en fin de séance','Installation trop longue (> 5 min)','Poste encombré pendant le TP'] },
+    { id:'c2', scope:'collective', label:'Répartition des rôles', desc:'Chaque élève a un rôle clair et participe.', poids:1,
+      reasons:['Un seul élève manipule','Rôles non définis','Participation inégale'] },
+    { id:'c3', scope:'collective', label:'Respect du protocole de sécurité', desc:'Le protocole est suivi avec rigueur et en toute sécurité.', poids:1,
+      reasons:['Lunettes non portées','Produit renversé sans nettoyage','Protocole non suivi'] },
+    // Individuelles
+    { id:'i1', scope:'individual', label:'Tare de la balance', desc:'La balance est correctement tarée avant la mesure.', poids:2,
+      reasons:['Balance non tarée','Tare faite avec la verrerie','Zéro non vérifié'] },
+    { id:'i2', scope:'individual', label:'Lecture de la masse', desc:'La valeur de masse lue est cohérente avec le liquide.', poids:2,
+      reasons:['Erreur de lecture (virgule)','Unité incorrecte (g/kg)','Valeur incohérente non signalée'] },
+    { id:'i3', scope:'individual', label:'Lecture du volume (ménisque)', desc:'Le volume est lu correctement au niveau du bas du ménisque.', poids:2,
+      reasons:['Lu au sommet du ménisque','Erreur de parallaxe','Valeur non reportée'] },
+    { id:'i4', scope:'individual', label:'Unité correcte', desc:"L'unité g/mL ou kg/L est précisée dans le résultat.", poids:1,
+      reasons:["Pas d'unité","Unité incorrecte (g/L confondu avec g/mL)",'Conversion erronée'] },
+    { id:'i5', scope:'individual', label:'Calcul de la masse volumique', desc:'La formule ρ = m/V est correctement appliquée.', poids:3,
+      reasons:['Formule inversée (V/m)','Erreur de calcul arithmétique','Résultat non arrondi correctement'] },
+    { id:'i6', scope:'individual', label:'Respect des consignes de sécurité', desc:'Blouse, lunettes, comportement adapté.', poids:1,
+      reasons:['Blouse oubliée','Lunettes non portées','Comportement inapproprié'] },
+  ],
+  partialPts: 0.5,
+  nonvuMode: 'exclude',
+  advice: true,
+};
+
+// ============================================================
+// UTILS
+// ============================================================
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function toast(msg, type='', duration=2500) {
+  const c = document.getElementById('toast-container');
+  const d = document.createElement('div');
+  d.className = 'toast' + (type ? ' '+type : '');
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), duration);
+}
+
+function formatDate(ts) {
+  return new Date(ts).toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function studentKey(s) { return (s.nom + '_' + s.prenom).replace(/\s+/g,'_'); }
+function studentLabel(s) { return s.prenom ? s.prenom + ' ' + s.nom : s.nom; }
+
+function el(id) { return document.getElementById(id); }
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  el(id).classList.add('active');
+  updateHeaderForView(id);
+}
+
+function updateHeaderForView(id) {
+  const title = el('header-title');
+  const actions = el('header-actions');
+  actions.innerHTML = '';
+  const labels = {
+    'view-home':'',
+    'view-setup':'Nouvelle séance',
+    'view-session': currentSession ? currentSession.classe + ' · ' + currentSession.tpTitle : '',
+    'view-obs': currentSession ? currentSession.tpTitle : '',
+    'view-synthese': 'Résumé de séance',
+    'view-bilans-list':'Bilans élèves',
+    'view-bilan':'Bilan individuel',
+    'view-settings':'Paramètres',
+  };
+  title.textContent = labels[id] || '';
+  if (id === 'view-home') title.textContent = '';
+}
+
+// ============================================================
+// CONFIRM DIALOG
+// ============================================================
+let confirmCallback = null;
+function showConfirm(title, text, onOk) {
+  el('confirm-title').textContent = title;
+  el('confirm-text').textContent = text;
+  confirmCallback = onOk;
+  el('confirm-overlay').classList.add('open');
+}
+function closeConfirm() { el('confirm-overlay').classList.remove('open'); }
+// Note : el('confirm-ok-btn').onclick est attaché dans init() pour garantir que le DOM est prêt
+
+// ============================================================
+// HOME
+// ============================================================
+async function showHome() {
+  showView('view-home');
+  await renderHome();
+}
+
+async function renderHome() {
+  const sessions = await dbGetAll('sessions');
+  sessions.sort((a,b) => b.createdAt - a.createdAt);
+  const active = sessions.filter(s => !s.finished);
+  const done   = sessions.filter(s => s.finished);
+
+  const activeEl = el('active-sessions-list');
+  const doneEl   = el('done-sessions-list');
+
+  if (!active.length) {
+    activeEl.innerHTML = '<div style="color:var(--text-muted);font-size:14px;padding:8px 0">Aucune séance en cours</div>';
+  } else {
+    activeEl.innerHTML = active.map(s => `
+      <div class="session-card" onclick="openSession('${s.id}')">
+        <div class="sc-icon">🧪</div>
+        <div class="sc-info">
+          <div class="sc-title">${s.tpTitle}</div>
+          <div class="sc-meta">${s.classe} · ${formatDate(s.createdAt)}</div>
+        </div>
+        <div class="sc-status active">En cours</div>
+      </div>`).join('');
+  }
+
+  if (!done.length) {
+    doneEl.innerHTML = '<div style="color:var(--text-muted);font-size:14px;padding:8px 0">Aucune séance terminée</div>';
+  } else {
+    doneEl.innerHTML = done.map(s => `
+      <div class="session-card" onclick="openSession('${s.id}')">
+        <div class="sc-icon" style="background:var(--grey-bg)">📊</div>
+        <div class="sc-info">
+          <div class="sc-title">${s.tpTitle}</div>
+          <div class="sc-meta">${s.classe} · ${formatDate(s.createdAt)}</div>
+        </div>
+        <div class="sc-status done">Terminée</div>
+      </div>`).join('');
+  }
+}
+
+async function openSession(id) {
+  currentSession = await dbGet('sessions', id);
+  if (!currentSession) return;
+  buildSessionStudents();
+  if (currentSession.finished) {
+    showSynthese();
+  } else {
+    renderSessionView();
+    showView('view-session');
+  }
+}
+
+// ============================================================
+// SETUP SÉANCE
+// ============================================================
+async function showSetup() {
+  setupStep = 0;
+  setupData = {
+    id: uid(),
+    tpTitle: '',
+    classe: '',
+    etab: '',
+    templateId: null,
+    students: [],
+    groups: [],
+    competences: JSON.parse(JSON.stringify(TEMPLATE_MASSE_VOL.competences)),
+    partialPts: 0.5,
+    nonvuMode: 'exclude',
+    advice: true,
+    createdAt: Date.now(),
+    finished: false,
+    observations: {},  // { groupId_compId: { state, reason, precision } }
+                       // ou { groupId_studentKey_compId: ... } pour individuel
+  };
+
+  // Pré-remplir établissement depuis settings
+  const pref = await dbGet('settings','prefs');
+  if (pref && pref.etab) el('setup-etab').value = pref.etab;
+
+  // Charger les templates
+  const templates = await dbGetAll('templates');
+  const sel = el('setup-template-select');
+  sel.innerHTML = '<option value="">— Créer une nouvelle grille —</option>';
+  sel.innerHTML += '<option value="__masse_vol">Masse volumique (exemple)</option>';
+  templates.forEach(t => {
+    sel.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+  });
+
+  renderSetupStep();
+  showView('view-setup');
+}
+
+function onTemplateSelect() {
+  const val = el('setup-template-select').value;
+  if (val === '__masse_vol') {
+    setupData.competences = JSON.parse(JSON.stringify(TEMPLATE_MASSE_VOL.competences));
+    renderCompEditors();
+    toast('Grille "Masse volumique" chargée', 'success');
+  }
+  // Les autres templates seront chargés à l'étape 2
+}
+
+function renderSetupStep() {
+  document.querySelectorAll('.setup-step').forEach((s,i) => {
+    s.classList.toggle('active', i === setupStep);
+  });
+  document.querySelectorAll('.stepper-item').forEach((s,i) => {
+    s.classList.remove('done','active');
+    if (i < setupStep) s.classList.add('done');
+    else if (i === setupStep) s.classList.add('active');
+  });
+  el('setup-prev-btn').style.display = setupStep === 0 ? 'none' : '';
+  el('setup-next-btn').textContent = setupStep === 3 ? '✓ Démarrer la séance' : 'Suivant →';
+
+  if (setupStep === 2) renderCompEditors();
+  if (setupStep === 3) renderGroupFormation();
+}
+
+function setupNext() {
+  if (setupStep === 0) {
+    const title = el('setup-tp-title').value.trim();
+    const classe = el('setup-classe').value.trim();
+    if (!title || !classe) { toast('Titre et classe obligatoires','warn'); return; }
+    setupData.tpTitle = title;
+    setupData.classe  = classe;
+    setupData.etab    = el('setup-etab').value.trim();
+  }
+  if (setupStep === 1) {
+    if (!setupData.students.length) { toast('Ajoutez au moins un élève','warn'); return; }
+  }
+  if (setupStep === 2) {
+    collectCompData();
+    if (!setupData.competences.length) { toast('Ajoutez au moins une compétence','warn'); return; }
+    setupData.partialPts = parseFloat(el('setup-partial-pts').value);
+    setupData.nonvuMode  = el('setup-nonvu-mode').value;
+    setupData.advice     = el('setup-advice-toggle').checked;
+  }
+  if (setupStep === 3) {
+    collectGroupData();
+    if (!setupData.groups.length) { toast('Formez au moins un groupe','warn'); return; }
+    startSession();
+    return;
+  }
+  setupStep++;
+  renderSetupStep();
+  el('setup-scroll').scrollTop = 0;
+}
+
+function setupPrev() {
+  if (setupStep === 0) { showHome(); return; }
+  setupStep--;
+  renderSetupStep();
+}
+
+// ============================================================
+// IMPORT ÉLÈVES
+// ============================================================
+function handleFileImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const content = e.target.result;
+    if (file.name.endsWith('.json')) importJSON(content);
+    else if (file.name.endsWith('.csv')) importCSV(content);
+  };
+  reader.readAsText(file, 'UTF-8');
+  event.target.value = '';
+}
+
+function importJSON(text) {
+  try {
+    let data = JSON.parse(text);
+    if (!Array.isArray(data)) data = [data];
+    // Filtrer la classe si précisée
+    const classe = el('setup-classe').value.trim();
+    let students = data.map(d => {
+      // support format FlashCorrection / ClassManager
+      let nom = (d.nom || d.NOM || d.name || '').trim();
+      let prenom = (d.prenom || d.PRENOM || d.firstName || '').trim();
+      let cl = (d.classe || d.CLASSE || d.class || '').trim();
+      return { nom, prenom, classe: cl };
+    }).filter(s => s.nom);
+    if (classe) students = students.filter(s => !s.classe || s.classe === classe);
+    addStudents(students);
+    toast(`${students.length} élèves importés`, 'success');
+  } catch(e) { toast('Fichier JSON invalide','warn'); }
+}
+
+function importCSV(text) {
+  // Format Pronote : séparateur ; premier champ "NOM Prénom"
+  const lines = text.split('\n').filter(l => l.trim());
+  if (!lines.length) return;
+  // Détecter le séparateur
+  const sep = lines[0].includes(';') ? ';' : ',';
+  const header = lines[0].split(sep).map(h => h.replace(/"/g,'').trim());
+  const nomIdx = 0; // Premier champ = "NOM Prénom" dans Pronote
+  const students = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(sep).map(c => c.replace(/"/g,'').trim());
+    if (!cols[nomIdx]) continue;
+    const full = cols[nomIdx];
+    // Pronote : "NOM Prénom" (nom en majuscules)
+    const parts = full.split(' ');
+    // On prend le premier mot tout-majuscule comme nom
+    let nom = '', prenom = '';
+    let i2 = 0;
+    while (i2 < parts.length && parts[i2] === parts[i2].toUpperCase() && /[A-Z]/.test(parts[i2])) {
+      nom += (nom ? ' ' : '') + parts[i2]; i2++;
+    }
+    prenom = parts.slice(i2).join(' ');
+    if (!nom) { nom = full; }
+    students.push({ nom, prenom, classe: '' });
+  }
+  addStudents(students);
+  toast(`${students.length} élèves importés (CSV)`, 'success');
+}
+
+function addStudents(arr) {
+  arr.forEach(s => {
+    const key = studentKey(s);
+    if (!setupData.students.find(x => studentKey(x) === key)) {
+      setupData.students.push(s);
+    }
+  });
+  renderStudentChips();
+}
+
+function addManualStudent() {
+  const val = el('manual-student-input').value.trim();
+  if (!val) return;
+  // Format : "Prénom NOM" ou "NOM"
+  const parts = val.split(' ');
+  let prenom = '', nom = val;
+  if (parts.length > 1) { prenom = parts[0]; nom = parts.slice(1).join(' '); }
+  addStudents([{ nom, prenom, classe:'' }]);
+  el('manual-student-input').value = '';
+}
+
+function renderStudentChips() {
+  const c = el('student-chips');
+  c.innerHTML = setupData.students.map((s,i) => `
+    <div class="student-chip">
+      ${studentLabel(s)}
+      <span onclick="removeStudent(${i})" style="cursor:pointer;opacity:.7;font-size:16px">×</span>
+    </div>`).join('');
+}
+
+function removeStudent(i) {
+  setupData.students.splice(i,1);
+  renderStudentChips();
+}
+
+// ============================================================
+// ÉDITEUR COMPÉTENCES
+// ============================================================
+function renderCompEditors() {
+  const col = setupData.competences.filter(c => c.scope === 'collective');
+  const ind = setupData.competences.filter(c => c.scope === 'individual');
+
+  el('comp-list-col').innerHTML = renderCompList(col, 'collective');
+  el('comp-list-ind').innerHTML = renderCompList(ind, 'individual');
+}
+
+function renderCompList(list, scope) {
+  if (!list.length) return `<div style="color:var(--text-muted);font-size:14px;padding:8px 0">Aucune compétence</div>`;
+  return list.map(c => `
+    <div class="comp-row" data-comp-id="${c.id}">
+      <div class="comp-scope-tag ${scope==='individual'?'ind':'col'}">${scope==='individual'?'Ind.':'Col.'}</div>
+      <div class="comp-info">
+        <input class="form-input" value="${c.label}" data-field="label" style="margin-bottom:6px" oninput="updateCompField('${c.id}','label',this.value)">
+        <input class="form-input" value="${c.desc||''}" data-field="desc" placeholder="Description courte" style="margin-bottom:6px;font-size:14px" oninput="updateCompField('${c.id}','desc',this.value)">
+        <div style="display:flex;align-items:center;gap:8px">
+          <label style="font-size:12px;color:var(--text-muted)">Poids&nbsp;</label>
+          <input type="number" class="form-input" value="${c.poids}" min="1" max="10" style="width:70px" oninput="updateCompField('${c.id}','poids',parseFloat(this.value)||1)">
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="removeComp('${c.id}')" style="flex-shrink:0">🗑</button>
+    </div>`).join('');
+}
+
+function updateCompField(id, field, val) {
+  const c = setupData.competences.find(x => x.id === id);
+  if (c) c[field] = val;
+}
+
+function addComp(scope) {
+  const c = {
+    id: 'c' + uid(),
+    scope,
+    label: scope === 'collective' ? 'Nouvelle compétence collective' : 'Nouvelle compétence individuelle',
+    desc: '',
+    poids: 1,
+    reasons: [],
+  };
+  setupData.competences.push(c);
+  renderCompEditors();
+}
+
+function removeComp(id) {
+  setupData.competences = setupData.competences.filter(c => c.id !== id);
+  renderCompEditors();
+}
+
+function collectCompData() {
+  // Les valeurs sont mises à jour en live via oninput, rien à faire
+}
+
+// ============================================================
+// FORMATION DES GROUPES
+// ============================================================
+let groupSize = 3;
+let draftGroups = []; // [{ id, name, color, studentKeys:[] }]
+
+function adjustGroupSize(delta) {
+  groupSize = Math.max(2, Math.min(6, groupSize + delta));
+  el('group-size-display').textContent = groupSize;
+  renderGroupFormation();
+}
+
+function renderGroupFormation() {
+  const unassigned = setupData.students.filter(s =>
+    !draftGroups.some(g => g.studentKeys.includes(studentKey(s)))
+  );
+
+  const ui = el('group-formation-ui');
+  let html = '';
+
+  // Groupes existants
+  draftGroups.forEach((g, gi) => {
+    const members = g.studentKeys.map(k => setupData.students.find(s => studentKey(s) === k)).filter(Boolean);
+    html += `
+      <div class="gf-group-slot" style="border-left:4px solid ${g.color}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <div class="gf-group-slot-title" style="color:${g.color};flex:1">Groupe ${g.name}</div>
+          <button class="btn btn-ghost btn-sm" onclick="removeGroup(${gi})">Supprimer</button>
+        </div>
+        <div class="gf-group-members">
+          ${members.map(s => `
+            <div class="gf-student-chip in-group">
+              ${studentLabel(s)}
+              <span onclick="removeFromGroup(${gi},'${studentKey(s)}')" style="cursor:pointer;opacity:.7">×</span>
+            </div>`).join('')}
+        </div>
+        <div style="margin-top:8px">
+          <select class="form-input" style="font-size:13px" onchange="addToGroup(${gi},this.value);this.value=''">
+            <option value="">+ Ajouter un élève…</option>
+            ${unassigned.map(s => `<option value="${studentKey(s)}">${studentLabel(s)}</option>`).join('')}
+          </select>
+        </div>
+      </div>`;
+  });
+
+  // Bouton nouveau groupe
+  html += `<button class="btn btn-ghost btn-sm" onclick="addGroup()" style="margin-bottom:12px">＋ Nouveau groupe</button>`;
+
+  // Non assignés
+  if (unassigned.length) {
+    html += `<div class="section-label">Élèves non assignés (${unassigned.length})</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        ${unassigned.map(s => `
+          <div class="gf-student-chip" onclick="quickAssign('${studentKey(s)}')">
+            ${studentLabel(s)} +
+          </div>`).join('')}
+      </div>`;
+  }
+
+  ui.innerHTML = html;
+}
+
+function addGroup() {
+  const idx = draftGroups.length;
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  draftGroups.push({
+    id: uid(),
+    name: letters[idx % 26],
+    color: GROUP_COLORS[idx % GROUP_COLORS.length],
+    studentKeys: [],
+  });
+  renderGroupFormation();
+}
+
+function removeGroup(gi) {
+  draftGroups.splice(gi, 1);
+  renderGroupFormation();
+}
+
+function addToGroup(gi, key) {
+  if (!key) return;
+  if (draftGroups[gi].studentKeys.includes(key)) return;
+  draftGroups[gi].studentKeys.push(key);
+  renderGroupFormation();
+}
+
+function removeFromGroup(gi, key) {
+  draftGroups[gi].studentKeys = draftGroups[gi].studentKeys.filter(k => k !== key);
+  renderGroupFormation();
+}
+
+function quickAssign(key) {
+  // Assigner au dernier groupe ou en créer un
+  if (!draftGroups.length) addGroup();
+  const last = draftGroups[draftGroups.length - 1];
+  if (last.studentKeys.length >= groupSize) addGroup();
+  addToGroup(draftGroups.length - 1, key);
+}
+
+function randomGroups() {
+  draftGroups = [];
+  const shuffled = [...setupData.students].sort(() => Math.random() - .5);
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let gi = 0;
+  for (let i = 0; i < shuffled.length; i += groupSize) {
+    const chunk = shuffled.slice(i, i + groupSize);
+    draftGroups.push({
+      id: uid(),
+      name: letters[gi % 26],
+      color: GROUP_COLORS[gi % GROUP_COLORS.length],
+      studentKeys: chunk.map(studentKey),
+    });
+    gi++;
+  }
+  renderGroupFormation();
+  toast('Groupes formés aléatoirement', 'success');
+}
+
+function clearGroups() { draftGroups = []; renderGroupFormation(); }
+
+function collectGroupData() { setupData.groups = JSON.parse(JSON.stringify(draftGroups)); }
+
+// ============================================================
+// DÉMARRER LA SÉANCE
+// ============================================================
+async function startSession() {
+  await dbPut('sessions', setupData);
+  currentSession = setupData;
+  buildSessionStudents();
+  renderSessionView();
+  showView('view-session');
+  toast('Séance démarrée !', 'success');
+
+  // Sauvegarder le modèle si nouveau
+  if (!el('setup-template-select').value) {
+    // proposer de sauvegarder
+  }
+}
+
+// ============================================================
+// SESSION VIEW
+// ============================================================
+function buildSessionStudents() {
+  if (!currentSession) return;
+  sessionStudents = currentSession.students || [];
+}
+
+function renderSessionView() {
+  renderSessionGroups();
+  renderSessionStudents();
+  updateHeaderForView('view-session');
+}
+
+function renderSessionGroups() {
+  const groups = currentSession.groups || [];
+  const obs = currentSession.observations || {};
+  const comps = currentSession.competences || [];
+
+  const html = groups.map((g, gi) => {
+    const total = computeGroupProgress(g, obs, comps);
+    const pct = total.total > 0 ? Math.round(100 * total.observed / total.total) : 0;
+
+    const members = g.studentKeys.map(k => {
+      const s = sessionStudents.find(x => studentKey(x) === k);
+      return s ? studentLabel(s) : k;
+    });
+
+    return `
+      <div class="group-card" onclick="openGroupObs(${gi})">
+        <div class="group-progress-bar">
+          <div class="group-progress-fill" style="width:${pct}%;background:${g.color}"></div>
+        </div>
+        <div class="group-card-header">
+          <div class="group-color-dot" style="background:${g.color}"></div>
+          <div class="group-card-title">Groupe ${g.name}</div>
+          <div class="group-card-progress" style="color:${g.color}">${total.observed}/${total.total}</div>
+        </div>
+        <div class="group-members">
+          ${members.map(m => `<div class="member-chip" style="background:${g.color}22;color:${g.color}">${m}</div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+
+  el('session-groups-view').innerHTML = `<div class="groups-grid">${html}</div>`;
+}
+
+function computeGroupProgress(group, obs, comps) {
+  let total = 0, observed = 0;
+  comps.forEach(c => {
+    if (c.scope === 'collective') {
+      total++;
+      const key = group.id + '_' + c.id;
+      if (obs[key] && obs[key].state !== 'nonvu') observed++;
+    } else {
+      group.studentKeys.forEach(sk => {
+        total++;
+        const key = group.id + '_' + sk + '_' + c.id;
+        if (obs[key] && obs[key].state !== 'nonvu') observed++;
+      });
+    }
+  });
+  return { total, observed };
+}
+
+function renderSessionStudents() {
+  const groups = currentSession.groups || [];
+  const obs = currentSession.observations || {};
+  const comps = currentSession.competences || [];
+
+  const html = sessionStudents.map(s => {
+    const sk = studentKey(s);
+    const group = groups.find(g => g.studentKeys.includes(sk));
+    const note = computeStudentNote(s, currentSession);
+
+    return `
+      <div class="student-list-item" onclick="openGroupObsForStudent('${sk}')">
+        <div class="sli-avatar" style="background:${group ? group.color : 'var(--grey)'}">
+          ${(s.prenom||s.nom).charAt(0).toUpperCase()}
+        </div>
+        <div class="sli-info">
+          <div class="sli-name">${studentLabel(s)}</div>
+          <div class="sli-group">${group ? 'Groupe ' + group.name : 'Non assigné'}</div>
+        </div>
+        <div class="sli-score">
+          ${note !== null ? `<div class="sli-score-num">${note.toFixed(1)}</div><div class="sli-score-label">/20</div>` : '<div class="sli-score-num badge badge-grey">-</div>'}
+        </div>
+      </div>`;
+  }).join('');
+
+  el('session-students-view').innerHTML = html;
+}
+
+function switchSessionTab(tab) {
+  el('session-groups-view').style.display   = tab==='groups'   ? '' : 'none';
+  el('session-students-view').style.display = tab==='students' ? '' : 'none';
+  el('vt-groups').classList.toggle('active', tab==='groups');
+  el('vt-students').classList.toggle('active', tab==='students');
+  if (tab === 'students') renderSessionStudents();
+}
+
+function openGroupObsForStudent(sk) {
+  const groups = currentSession.groups || [];
+  const gi = groups.findIndex(g => g.studentKeys.includes(sk));
+  if (gi >= 0) {
+    openGroupObs(gi, sk);
+  }
+}
+
+// ============================================================
+// OBSERVATION GROUPE
+// ============================================================
+function openGroupObs(gi, initialStudentKey) {
+  currentGroupIdx = gi;
+  const group = currentSession.groups[gi];
+  const firstStudent = group.studentKeys[0];
+  currentStudentKey = initialStudentKey || firstStudent;
+  renderObsView();
+  showView('view-obs');
+}
+
+function renderObsView() {
+  const groups = currentSession.groups;
+  const group  = groups[currentGroupIdx];
+  const obs    = currentSession.observations;
+  const comps  = currentSession.competences;
+
+  // Header
+  el('obs-group-name').textContent = 'Groupe ' + group.name;
+  el('obs-group-counter').textContent = `Groupe ${currentGroupIdx+1} sur ${groups.length}`;
+  el('obs-prev-btn').disabled = currentGroupIdx === 0;
+  el('obs-next-btn').disabled = currentGroupIdx === groups.length - 1;
+
+  const members = group.studentKeys.map(k => {
+    const s = sessionStudents.find(x => studentKey(x) === k);
+    return { key: k, label: s ? studentLabel(s) : k };
+  });
+  el('obs-members-row').innerHTML = members.map(m =>
+    `<div class="obs-member-tag">${m.label}</div>`
+  ).join('');
+
+  // Contenu
+  const colComps = comps.filter(c => c.scope === 'collective');
+  const indComps = comps.filter(c => c.scope === 'individual');
+  let html = '';
+
+  // Compétences COLLECTIVES
+  if (colComps.length) {
+    html += `<div class="comp-block collective">
+      <div class="comp-block-header">
+        <div class="cbh-icon">👥</div>
+        <div>
+          <div class="cbh-title">Compétences collectives</div>
+          <div class="cbh-desc">Évaluation pour l'ensemble du groupe</div>
+        </div>
+      </div>`;
+    colComps.forEach(c => {
+      const obsKey = group.id + '_' + c.id;
+      const cur = obs[obsKey] || { state:'nonvu' };
+      html += renderCompItem(c, obsKey, cur, false);
+    });
+    html += '</div>';
+  }
+
+  // Compétences INDIVIDUELLES
+  if (indComps.length) {
+    html += `<div class="comp-block individual">
+      <div class="comp-block-header">
+        <div class="cbh-icon">👤</div>
+        <div>
+          <div class="cbh-title">Compétences individuelles</div>
+          <div class="cbh-desc">Sélectionnez un élève</div>
+        </div>
+      </div>
+      <div class="student-selector">
+        ${members.map(m =>
+          `<button class="student-sel-btn ${m.key===currentStudentKey?'active':''}"
+            onclick="selectObsStudent('${m.key}')">${m.label.split(' ')[0]}</button>`
+        ).join('')}
+      </div>`;
+
+    indComps.forEach(c => {
+      const obsKey = group.id + '_' + currentStudentKey + '_' + c.id;
+      const cur = obs[obsKey] || { state:'nonvu' };
+      html += renderCompItem(c, obsKey, cur, true);
+    });
+    html += '</div>';
+  }
+
+  el('obs-content').innerHTML = html;
+
+  // Attacher les long press
+  attachLongPressHandlers();
+}
+
+function renderCompItem(comp, obsKey, curObs, isIndividual) {
+  const reasonTxt = curObs.reason ? `⚑ ${curObs.reason}` : '';
+  return `
+    <div class="comp-item" id="ci-${obsKey.replace(/[^a-z0-9]/gi,'_')}">
+      <div class="comp-item-info">
+        <div class="comp-item-title">${comp.label}</div>
+        ${comp.desc ? `<div class="comp-item-desc">${comp.desc}</div>` : ''}
+        ${reasonTxt ? `<div class="comp-item-reason">${reasonTxt}</div>` : ''}
+      </div>
+      <div class="state-buttons">
+        ${ETATS.map(e => `
+          <button class="state-btn ${curObs.state===e.key?e.cls:''}"
+            id="sb-${obsKey.replace(/[^a-z0-9]/gi,'_')}-${e.key}"
+            data-obs-key="${obsKey}"
+            data-state="${e.key}"
+            data-comp-id="${comp.id}"
+            data-is-ind="${isIndividual}">
+            <span class="sb-icon">${e.icon}</span>
+            <span class="sb-label">${e.label}</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function attachLongPressHandlers() {
+  document.querySelectorAll('.state-btn').forEach(btn => {
+    let timer = null;
+    btn.addEventListener('pointerdown', e => {
+      timer = setTimeout(() => {
+        const state = btn.dataset.state;
+        if (state === 'partiel' || state === 'non') {
+          openReasonModal(btn.dataset.obsKey, btn.dataset.compId, state);
+        }
+        timer = null;
+      }, 600);
+    });
+    btn.addEventListener('pointerup', e => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+        // Tap court : enregistrer l'état directement
+        setObsState(btn.dataset.obsKey, btn.dataset.state, btn.dataset.compId);
+      }
+    });
+    btn.addEventListener('pointercancel', () => { clearTimeout(timer); timer = null; });
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+}
+
+async function setObsState(obsKey, state, compId, reason, precision) {
+  if (!currentSession.observations) currentSession.observations = {};
+  const existing = currentSession.observations[obsKey] || {};
+  currentSession.observations[obsKey] = {
+    ...existing,
+    state,
+    ...(reason !== undefined ? { reason, precision: precision||'' } : {}),
+  };
+  await saveCurrentSession();
+
+  // Mettre à jour le DOM sans re-rendre tout
+  const safeKey = obsKey.replace(/[^a-z0-9]/gi,'_');
+  ETATS.forEach(e => {
+    const btn = document.getElementById(`sb-${safeKey}-${e.key}`);
+    if (btn) {
+      btn.className = 'state-btn' + (state===e.key ? ' '+e.cls : '');
+    }
+  });
+
+  // Mettre à jour la raison affichée
+  const ci = document.getElementById(`ci-${safeKey}`);
+  if (ci) {
+    const reasonDiv = ci.querySelector('.comp-item-reason');
+    const info = ci.querySelector('.comp-item-info');
+    if (reason) {
+      if (reasonDiv) { reasonDiv.textContent = '⚑ ' + reason; }
+      else {
+        const d = document.createElement('div');
+        d.className = 'comp-item-reason';
+        d.textContent = '⚑ ' + reason;
+        info.appendChild(d);
+      }
+    } else if (reasonDiv && !reason) {
+      // garder si déjà là
+    }
+  }
+}
+
+function selectObsStudent(key) {
+  currentStudentKey = key;
+  renderObsView();
+}
+
+function obsNavigate(delta) {
+  const groups = currentSession.groups;
+  const newIdx = currentGroupIdx + delta;
+  if (newIdx < 0 || newIdx >= groups.length) return;
+  currentGroupIdx = newIdx;
+  const group = groups[currentGroupIdx];
+  currentStudentKey = group.studentKeys[0];
+  renderObsView();
+  el('obs-scroll').scrollTop = 0;
+}
+
+// ============================================================
+// MODALE RAISON
+// ============================================================
+function openReasonModal(obsKey, compId, state) {
+  pendingReason = { obsKey, compId, state };
+  selectedReason = null;
+  const comp = currentSession.competences.find(c => c.id === compId);
+  el('reason-modal-title').textContent = comp ? comp.label : 'Raison de la difficulté';
+  el('reason-modal-subtitle').textContent = state === 'partiel' ? 'Réussite partielle' : 'Non réussi';
+  el('reason-precision').value = '';
+
+  const reasons = comp ? (comp.reasons || []) : [];
+  el('reason-buttons').innerHTML = [
+    ...reasons.map((r,i) => `
+      <button class="reason-btn" onclick="selectReason(${i},'${r.replace(/'/g,"\\'")}')">
+        <span class="rb-icon">◦</span>${r}
+      </button>`),
+    `<button class="reason-btn" onclick="selectReason(-1,'Autre')">
+       <span class="rb-icon">+</span>Autre…
+     </button>`
+  ].join('');
+
+  el('reason-modal').classList.add('open');
+}
+
+function selectReason(i, text) {
+  selectedReason = text;
+  document.querySelectorAll('.reason-btn').forEach((b,j) => {
+    b.classList.toggle('selected', j === i || (i===-1 && j===document.querySelectorAll('.reason-btn').length-1));
+  });
+}
+
+function closeReasonModal() {
+  el('reason-modal').classList.remove('open');
+  pendingReason = null;
+}
+
+async function saveReason() {
+  if (!pendingReason) { closeReasonModal(); return; }
+  const { obsKey, compId, state } = pendingReason;
+  const reason = selectedReason || '';
+  const precision = el('reason-precision').value.trim();
+  await setObsState(obsKey, state, compId, reason, precision);
+  closeReasonModal();
+  toast('Observation enregistrée', 'success', 1500);
+}
+
+// ============================================================
+// SAUVEGARDE
+// ============================================================
+async function saveCurrentSession() {
+  if (!currentSession) return;
+  await dbPut('sessions', currentSession);
+}
+
+// Auto-save à la veille
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && currentSession) {
+    saveCurrentSession();
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (currentSession) saveCurrentSession();
+});
+
+// ============================================================
+// TERMINER LA SÉANCE
+// ============================================================
+function showConfirmEndSession() {
+  showConfirm(
+    'Terminer la séance ?',
+    'La séance sera marquée comme terminée. Vous pourrez toujours consulter les bilans.',
+    endSession
+  );
+}
+
+async function endSession() {
+  currentSession.finished = true;
+  currentSession.finishedAt = Date.now();
+  await saveCurrentSession();
+  toast('Séance terminée', 'success');
+  showSynthese();
+}
+
+// ============================================================
+// SYNTHÈSE
+// ============================================================
+function showSynthese() {
+  renderSynthese();
+  showView('view-synthese');
+}
+
+function renderSynthese() {
+  const obs   = currentSession.observations || {};
+  const comps = currentSession.competences || [];
+  const groups = currentSession.groups || [];
+  const students = sessionStudents;
+
+  // KPIs
+  const totalObs = Object.values(obs).filter(o => o.state !== 'nonvu').length;
+  const totalSlots = computeTotalSlots(groups, comps);
+  const nonVuCount = totalSlots - totalObs;
+
+  el('synth-kpi-row').innerHTML = `
+    <div class="synth-kpi"><div class="kpi-val">${students.length}</div><div class="kpi-label">Élèves</div></div>
+    <div class="synth-kpi"><div class="kpi-val">${totalObs}</div><div class="kpi-label">Observations</div></div>
+    <div class="synth-kpi warn"><div class="kpi-val">${nonVuCount}</div><div class="kpi-label">Non vus</div></div>
+  `;
+
+  // Barres de réussite
+  let barsHtml = '';
+  comps.forEach(c => {
+    const { reussi, total } = getCompStats(c, groups, obs);
+    const pct = total > 0 ? Math.round(100 * reussi / total) : 0;
+    barsHtml += `
+      <div class="comp-bar-row">
+        <div class="comp-bar-label">${c.label}</div>
+        <span class="comp-bar-scope ${c.scope==='individual'?'ind':'col'}">${c.scope==='individual'?'Ind':'Col'}</span>
+        <div class="comp-bar-track">
+          <div class="comp-bar-fill ${pct<75?'orange':''}" style="width:${pct}%"></div>
+        </div>
+        <div class="comp-bar-pct">${pct} %</div>
+      </div>`;
+  });
+  el('synth-comp-bars').innerHTML = barsHtml || '<div style="color:var(--text-muted);font-size:14px;padding:8px">Aucune donnée</div>';
+
+  // À revoir en priorité
+  const priorities = getStudentPriorities(groups, comps, obs, students);
+  el('synth-attention').innerHTML = priorities.length
+    ? priorities.map(p => `
+        <div class="attention-row" onclick="openGroupObsForStudent('${p.sk}')">
+          <div style="flex:1">
+            <div class="attention-name">${p.name}</div>
+            <div class="attention-tags">${p.issues.map(i => `<span class="attention-tag">${i}</span>`).join('')}</div>
+          </div>
+        </div>`).join('')
+    : '<div class="attention-row" style="color:var(--text-muted)">Aucune difficulté relevée 🎉</div>';
+
+  // Non observés
+  const nonObserves = students.filter(s => {
+    const sk = studentKey(s);
+    const group = groups.find(g => g.studentKeys.includes(sk));
+    if (!group) return true;
+    const indComps = comps.filter(c => c.scope === 'individual');
+    return indComps.every(c => {
+      const key = group.id + '_' + sk + '_' + c.id;
+      return !obs[key] || obs[key].state === 'nonvu';
+    });
+  });
+  el('synth-nonvus').innerHTML = nonObserves.length
+    ? nonObserves.map(s => `
+        <div class="attention-row">
+          <div class="attention-name">${studentLabel(s)}</div>
+        </div>`).join('')
+    : '<div class="attention-row" style="color:var(--text-muted)">Tous les élèves ont été observés</div>';
+}
+
+function computeTotalSlots(groups, comps) {
+  let n = 0;
+  groups.forEach(g => {
+    comps.forEach(c => {
+      if (c.scope === 'collective') n++;
+      else n += g.studentKeys.length;
+    });
+  });
+  return n;
+}
+
+function getCompStats(comp, groups, obs) {
+  let reussi = 0, total = 0;
+  groups.forEach(g => {
+    if (comp.scope === 'collective') {
+      const k = g.id + '_' + comp.id;
+      if (obs[k] && obs[k].state !== 'nonvu') {
+        total++;
+        if (obs[k].state === 'reussi') reussi++;
+        else if (obs[k].state === 'partiel') reussi += 0.5;
+      }
+    } else {
+      g.studentKeys.forEach(sk => {
+        const k = g.id + '_' + sk + '_' + comp.id;
+        if (obs[k] && obs[k].state !== 'nonvu') {
+          total++;
+          if (obs[k].state === 'reussi') reussi++;
+          else if (obs[k].state === 'partiel') reussi += 0.5;
+        }
+      });
+    }
+  });
+  return { reussi, total };
+}
+
+function getStudentPriorities(groups, comps, obs, students) {
+  const result = [];
+  students.forEach(s => {
+    const sk = studentKey(s);
+    const group = groups.find(g => g.studentKeys.includes(sk));
+    if (!group) return;
+    const issues = [];
+    comps.forEach(c => {
+      let k, o;
+      if (c.scope === 'collective') {
+        k = group.id + '_' + c.id;
+      } else {
+        k = group.id + '_' + sk + '_' + c.id;
+      }
+      o = obs[k];
+      if (o && o.state === 'non') issues.push(c.label);
+    });
+    if (issues.length) result.push({ name: studentLabel(s), sk, issues });
+  });
+  return result;
+}
+
+// ============================================================
+// CALCUL DE NOTE
+// ============================================================
+function computeStudentNote(student, session) {
+  const obs    = session.observations || {};
+  const comps  = session.competences  || [];
+  const groups = session.groups       || [];
+  const sk     = studentKey(student);
+  const group  = groups.find(g => g.studentKeys.includes(sk));
+  if (!group) return null;
+
+  const pp = typeof session.partialPts === 'number' ? session.partialPts : 0.5;
+  const nonvuMode = session.nonvuMode || 'exclude';
+
+  let totalPoids = 0, totalPoints = 0;
+
+  comps.forEach(c => {
+    let key;
+    if (c.scope === 'collective') key = group.id + '_' + c.id;
+    else                           key = group.id + '_' + sk + '_' + c.id;
+
+    const o = obs[key] || { state:'nonvu' };
+
+    if (o.state === 'nonvu' && nonvuMode === 'exclude') return;
+
+    totalPoids += c.poids;
+    if      (o.state === 'reussi')  totalPoints += c.poids;
+    else if (o.state === 'partiel') totalPoints += c.poids * pp;
+    // 'non' et 'nonvu' (si mode=zero) : 0 points
+  });
+
+  if (totalPoids === 0) return null;
+  // Note sur 20, arrondie au dixième
+  const note = Math.round((totalPoints / totalPoids) * 200) / 10;
+  return Math.min(20, note);
+}
+
+// ============================================================
+// BILANS
+// ============================================================
+function showBilanList() {
+  renderBilanList();
+  showView('view-bilans-list');
+}
+
+function renderBilanList() {
+  const c = el('bilans-list-scroll');
+  c.innerHTML = `<div class="section-label">Élèves — ${currentSession.tpTitle}</div>`;
+  sessionStudents.forEach((s, i) => {
+    const note = computeStudentNote(s, currentSession);
+    const d = document.createElement('div');
+    d.className = 'student-list-item';
+    d.onclick = () => openBilan(i);
+    d.innerHTML = `
+      <div class="sli-avatar" style="background:var(--navy)">${(s.prenom||s.nom).charAt(0).toUpperCase()}</div>
+      <div class="sli-info">
+        <div class="sli-name">${studentLabel(s)}</div>
+        <div class="sli-group">${currentSession.classe}</div>
+      </div>
+      <div class="sli-score">
+        ${note !== null ? `<div class="sli-score-num">${note.toFixed(1)}</div><div class="sli-score-label">/20</div>` : '<div class="badge badge-grey">-</div>'}
+      </div>`;
+    c.appendChild(d);
+  });
+}
+
+function openBilan(idx) {
+  currentBilanIdx = idx;
+  renderBilan();
+  showView('view-bilan');
+}
+
+function bilanNavigate(delta) {
+  const newIdx = currentBilanIdx + delta;
+  if (newIdx < 0 || newIdx >= sessionStudents.length) return;
+  currentBilanIdx = newIdx;
+  renderBilan();
+  el('bilan-scroll').scrollTop = 0;
+}
+
+function renderBilan() {
+  const student = sessionStudents[currentBilanIdx];
+  const session = currentSession;
+  el('bilan-prev-btn').disabled = currentBilanIdx === 0;
+  el('bilan-next-btn').disabled = currentBilanIdx === sessionStudents.length - 1;
+
+  el('bilan-scroll').innerHTML = generateBilanHTML(student, session);
+}
+
+function generateBilanHTML(student, session) {
+  const obs    = session.observations || {};
+  const comps  = session.competences  || [];
+  const groups = session.groups       || [];
+  const sk     = studentKey(student);
+  const group  = groups.find(g => g.studentKeys.includes(sk));
+  const note   = computeStudentNote(student, session);
+  const pp     = typeof session.partialPts === 'number' ? session.partialPts : 0.5;
+
+  const indComps = comps.filter(c => c.scope === 'individual');
+  const colComps = comps.filter(c => c.scope === 'collective');
+
+  // Lignes individuelles
+  const indRows = indComps.map(c => {
+    const key = group ? group.id + '_' + sk + '_' + c.id : null;
+    const o = key ? (obs[key] || { state:'nonvu' }) : { state:'nonvu' };
+    const reasonTxt = o.reason ? o.reason + (o.precision ? ' — ' + o.precision : '') : '';
+    return { label: c.label, state: o.state, comment: reasonTxt };
+  });
+
+  // Lignes collectives
+  const colRows = colComps.map(c => {
+    const key = group ? group.id + '_' + c.id : null;
+    const o = key ? (obs[key] || { state:'nonvu' }) : { state:'nonvu' };
+    return { label: c.label, state: o.state, comment: o.reason || '' };
+  });
+
+  // Points à améliorer
+  const improvements = [...indRows, ...colRows]
+    .filter(r => r.state === 'non' || r.state === 'partiel')
+    .map(r => r.comment || r.label);
+
+  // Conseils
+  const adviceList = session.advice ? generateAdvice(indRows, colRows) : [];
+
+  // Conclusion
+  const conclusionLines = [
+    note >= 16 ? 'Très bon travail ! Continue ainsi, les résultats sont au rendez-vous.' :
+    note >= 12 ? 'Bon travail dans l\'ensemble. Quelques points à consolider mais tu es sur la bonne voie.' :
+    note !== null ? 'Des progrès sont possibles. Les conseils ci-dessus t\'aideront à progresser au prochain TP.' : '',
+  ].filter(Boolean);
+
+  function stateChip(state) {
+    const map = { reussi:'r', partiel:'p', non:'n', nonvu:'nv' };
+    const labels = { reussi:'Réussi', partiel:'Partiel', non:'À revoir', nonvu:'Non observé' };
+    return `<span class="pdf-result-chip ${map[state]||'nv'}">${labels[state]||state}</span>`;
+  }
+
+  const dateStr = new Date(session.createdAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+
+  return `
+    <div class="pdf-preview">
+      <div class="pdf-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="pdf-school">${session.etab || 'Établissement'} · ${session.classe}</div>
+            <div class="pdf-school">Date : ${dateStr}</div>
+          </div>
+          <div class="pdf-student-name">${studentLabel(student)}</div>
+        </div>
+        <div class="pdf-title">TP — ${session.tpTitle}</div>
+        <div style="font-size:13px;color:var(--text-muted);text-align:center">Bilan individuel</div>
+      </div>
+
+      <div class="pdf-note-block">
+        <div>
+          <div class="pdf-note-label">Note globale</div>
+          <div>
+            <span class="pdf-note-val">${note !== null ? note.toFixed(1) : '—'}</span>
+            <span class="pdf-note-denom"> / 20</span>
+          </div>
+          <div style="font-size:11px;opacity:.6;margin-top:4px">
+            Réussi = plein pts · Partiel = ${pp*100}% des pts · Non observé = exclu du calcul
+          </div>
+        </div>
+      </div>
+
+      ${indRows.length ? `
+        <div class="pdf-section-title">✦ Compétences individuelles</div>
+        <table class="pdf-table">
+          <tr><th>Compétence</th><th>Résultat</th><th>Commentaire</th></tr>
+          ${indRows.map(r => `
+            <tr>
+              <td>${r.label}</td>
+              <td>${stateChip(r.state)}</td>
+              <td style="color:var(--text-soft);font-size:12px">${r.comment||'—'}</td>
+            </tr>`).join('')}
+        </table>` : ''}
+
+      ${colRows.length && group ? `
+        <div class="pdf-section-title">✦ Compétences collectives du groupe ${group.name}</div>
+        <table class="pdf-table">
+          <tr><th>Compétence</th><th>Résultat du groupe</th><th>Commentaire</th></tr>
+          ${colRows.map(r => `
+            <tr>
+              <td>${r.label}</td>
+              <td>${stateChip(r.state)}</td>
+              <td style="color:var(--text-soft);font-size:12px">${r.comment||'—'}</td>
+            </tr>`).join('')}
+        </table>` : ''}
+
+      ${improvements.length ? `
+        <div class="pdf-tips-block">
+          <div class="tbl-title">⚠ Points à améliorer</div>
+          <ul>${improvements.map(i => `<li>${i}</li>`).join('')}</ul>
+        </div>` : ''}
+
+      ${adviceList.length ? `
+        <div class="pdf-advice-block">
+          <div class="tbl-title">💡 Conseils pour progresser</div>
+          <ul>${adviceList.map(a => `<li>${a}</li>`).join('')}</ul>
+        </div>` : ''}
+
+      ${conclusionLines.length ? `
+        <div class="pdf-conclusion">${conclusionLines[0]}</div>` : ''}
+
+      <div class="pdf-footer">Document individuel — LabObserve · ${dateStr}</div>
+    </div>`;
+}
+
+function generateAdvice(indRows, colRows) {
+  const advice = [];
+  const all = [...indRows, ...colRows];
+  if (all.some(r => r.state==='non' && r.label.toLowerCase().includes('tare')))
+    advice.push('Avant chaque mesure de masse, vérifie que la balance affiche bien 0,00 g à vide.');
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('ménisque')))
+    advice.push('Pour lire le volume, place tes yeux au niveau du liquide et lis au bas du ménisque.');
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('unité')))
+    advice.push("Pense à toujours écrire l'unité à côté de ton résultat (g/mL, kg/L…).");
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('calcul')))
+    advice.push('Pour la masse volumique : ρ = m ÷ V. Pense à vérifier que tu n\'as pas inversé la formule.');
+  if (all.some(r => r.state!=='reussi' && r.label.toLowerCase().includes('sécurité')))
+    advice.push('La blouse et les lunettes doivent être portées dès l\'entrée en salle de TP.');
+  if (!advice.length && all.some(r => r.state==='partiel'))
+    advice.push('Relis deux fois tes mesures avant de noter ta valeur finale.');
+  return advice;
+}
+
+// ============================================================
+// EXPORT PDF (via Print)
+// ============================================================
+function exportCurrentPDF() {
+  const student = sessionStudents[currentBilanIdx];
+  const html = generateBilanHTML(student, currentSession);
+  printBilan(html, studentLabel(student));
+}
+
+function exportAllPDF() {
+  let html = sessionStudents.map(s => generateBilanHTML(s, currentSession)).join('<div style="page-break-after:always"></div>');
+  printBilan(html, currentSession.tpTitle + ' — tous les bilans');
+}
+
+function printBilan(bodyHtml, title) {
+  const w = window.open('', '_blank');
+  if (!w) { toast("Autorisez les popups pour exporter le PDF", 'warn', 4000); return; }
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head>
+    <meta charset="UTF-8">
+    <title>${title}</title>
+    <style>
+      body { font-family: -apple-system, Helvetica Neue, sans-serif; color:#1A2744; margin:0; padding:20px; }
+      .pdf-preview { max-width:700px; margin:0 auto; }
+      .pdf-header { border-bottom:2px solid #1A2744; padding-bottom:12px; margin-bottom:16px; }
+      .pdf-school { font-size:12px; color:#8A94A6; }
+      .pdf-title { font-size:20px; font-weight:800; color:#1A2744; margin:4px 0; }
+      .pdf-student-name { font-size:15px; font-weight:600; }
+      .pdf-note-block { display:flex; background:#1A2744; color:#fff; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+      .pdf-note-val { font-size:36px; font-weight:900; }
+      .pdf-note-denom { font-size:20px; opacity:.6; }
+      .pdf-note-label { font-size:12px; opacity:.75; margin-bottom:4px; }
+      .pdf-section-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#8A94A6; margin:14px 0 8px; }
+      table.pdf-table { width:100%; border-collapse:collapse; font-size:13px; }
+      table.pdf-table th { text-align:left; padding:6px 10px; background:#E8EBF0; font-weight:700; font-size:11px; text-transform:uppercase; }
+      table.pdf-table td { padding:8px 10px; border-bottom:1px solid #E8EBF0; vertical-align:top; }
+      .pdf-result-chip { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px; }
+      .pdf-result-chip.r { background:#E6F5ED; color:#2D9E5F; }
+      .pdf-result-chip.p { background:#FEF0E0; color:#D4710A; }
+      .pdf-result-chip.n { background:#FCECEA; color:#C0392B; }
+      .pdf-result-chip.nv { background:#E2E6ED; color:#8A94A6; }
+      .pdf-tips-block { background:#FEF0E0; border-left:4px solid #D4710A; border-radius:0 8px 8px 0; padding:12px 14px; margin:10px 0; }
+      .pdf-tips-block .tbl-title { font-weight:700; font-size:13px; color:#D4710A; margin-bottom:6px; }
+      .pdf-advice-block { background:#E6F4F2; border-left:4px solid #0A7E6E; border-radius:0 8px 8px 0; padding:12px 14px; margin:10px 0; }
+      .pdf-advice-block .tbl-title { font-weight:700; font-size:13px; color:#0A7E6E; margin-bottom:6px; }
+      ul { padding-left:18px; } li { margin-bottom:4px; }
+      .pdf-conclusion { font-size:13px; color:#4A5568; font-style:italic; margin-top:14px; border-top:1px solid #E8EBF0; padding-top:10px; }
+      .pdf-footer { font-size:11px; color:#8A94A6; text-align:center; margin-top:20px; }
+      @media print { body { padding:10px; } }
+    </style>
+  </head><body>${bodyHtml}</body></html>`);
+  w.document.close();
+  setTimeout(() => { w.print(); }, 400);
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+async function saveSettings() {
+  const prefs = { id:'prefs', etab: el('pref-etab').value.trim() };
+  await dbPut('settings', prefs);
+  toast('Paramètres enregistrés', 'success');
+}
+
+async function renderSavedTemplates() {
+  const templates = await dbGetAll('templates');
+  const c = el('saved-templates-list');
+  if (!templates.length) {
+    c.innerHTML = '<div class="settings-row" style="color:var(--text-muted);font-size:14px">Aucun modèle enregistré</div>';
+    return;
+  }
+  c.innerHTML = templates.map(t => `
+    <div class="settings-row">
+      <div class="settings-row-label">${t.name}</div>
+      <button class="btn btn-danger btn-sm" onclick="deleteTemplate('${t.id}')">Supprimer</button>
+    </div>`).join('');
+}
+
+async function deleteTemplate(id) {
+  await dbDelete('templates', id);
+  renderSavedTemplates();
+  toast('Modèle supprimé');
+}
+
+async function exportAllData() {
+  const sessions  = await dbGetAll('sessions');
+  const templates = await dbGetAll('templates');
+  const blob = new Blob([JSON.stringify({ sessions, templates }, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'labobserve-backup.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function purgeOldSessions() {
+  showConfirm(
+    'Supprimer les séances terminées ?',
+    'Cette action est irréversible.',
+    async () => {
+      const sessions = await dbGetAll('sessions');
+      for (const s of sessions.filter(s => s.finished)) {
+        await dbDelete('sessions', s.id);
+      }
+      toast('Séances supprimées');
+      renderHome();
+    }
+  );
+}
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  // Attacher les handlers DOM maintenant que le DOM est garanti prêt
+  el('confirm-ok-btn').onclick = function() { closeConfirm(); if (confirmCallback) confirmCallback(); };
+
+  // Pré-remplir settings
+  var pref = await dbGet('settings','prefs');
+  if (pref && pref.etab) el('pref-etab').value = pref.etab;
+
+  await renderHome();
+  await renderSavedTemplates();
+}
+
+// ============================================================
+// EXPOSITION GLOBALE DES FONCTIONS — obligatoire sur Safari iOS (file://)
+// Les onclick="..." inline cherchent les fonctions sur window.
+// Sans cela, 'use strict' ou le scope du <script> les masque.
+// ============================================================
+window.showHome               = showHome;
+window.showSetup              = showSetup;
+window.showView               = showView;
+window.showSynthese           = showSynthese;
+window.showBilanList          = showBilanList;
+window.showConfirmEndSession  = showConfirmEndSession;
+
+window.setupNext              = setupNext;
+window.setupPrev              = setupPrev;
+window.onTemplateSelect       = onTemplateSelect;
+window.handleFileImport       = handleFileImport;
+window.addManualStudent       = addManualStudent;
+window.removeStudent          = removeStudent;
+window.addComp                = addComp;
+window.removeComp             = removeComp;
+window.updateCompField        = updateCompField;
+window.adjustGroupSize        = adjustGroupSize;
+window.randomGroups           = randomGroups;
+window.clearGroups            = clearGroups;
+window.addGroup               = addGroup;
+window.removeGroup            = removeGroup;
+window.addToGroup             = addToGroup;
+window.removeFromGroup        = removeFromGroup;
+window.quickAssign            = quickAssign;
+
+window.openSession            = openSession;
+window.switchSessionTab       = switchSessionTab;
+window.openGroupObs           = openGroupObs;
+window.openGroupObsForStudent = openGroupObsForStudent;
+window.obsNavigate            = obsNavigate;
+window.selectObsStudent       = selectObsStudent;
+
+window.closeReasonModal       = closeReasonModal;
+window.saveReason             = saveReason;
+window.selectReason           = selectReason;
+
+window.closeConfirm           = closeConfirm;
+
+window.bilanNavigate          = bilanNavigate;
+window.openBilan              = openBilan;
+window.exportCurrentPDF       = exportCurrentPDF;
+window.exportAllPDF           = exportAllPDF;
+
+window.saveSettings           = saveSettings;
+window.deleteTemplate         = deleteTemplate;
+window.exportAllData          = exportAllData;
+window.purgeOldSessions       = purgeOldSessions;
+
+// Touch feedback passif
+document.addEventListener('touchstart', function(){}, { passive: true });
+
+// Bloquer l'overscroll body sur iOS sans bloquer le scroll des zones défilantes
+document.body.addEventListener('touchmove', function(e) {
+  if (e.target === document.body) e.preventDefault();
+}, { passive: false });
+
+init();
+</script>
+
+</body>
+</html>
